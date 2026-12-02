@@ -8,16 +8,24 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build (no signing)
-        working-directory: ZetGram
+      - name: Build IPA
         run: |
-          xcodebuild -project ZetGram.xcodeproj -scheme ZetGram \
-            -configuration Release -sdk iphoneos -derivedDataPath build \
+          set -e
+          PROJ=$(find . -maxdepth 4 -name "ZetGram.xcodeproj" | head -n 1)
+          if [ -z "$PROJ" ]; then
+            echo "ZetGram.xcodeproj NOT FOUND. Repo contents:"
+            find . -maxdepth 3 -not -path "./.git/*" | head -60
+            exit 1
+          fi
+          echo "Project: $PROJ"
+          xcodebuild -project "$PROJ" -target ZetGram -configuration Release \
+            -sdk iphoneos SYMROOT="$PWD/build" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
-          mkdir Payload
-          cp -R build/Build/Products/Release-iphoneos/ZetGram.app Payload/
+          APP=$(find build -name "ZetGram.app" | head -n 1)
+          mkdir -p Payload
+          cp -R "$APP" Payload/
           zip -qr ZetGram-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: ZetGram-unsigned-ipa
-          path: ZetGram/ZetGram-unsigned.ipa
+          path: ZetGram-unsigned.ipa
