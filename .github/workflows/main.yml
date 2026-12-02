@@ -1,0 +1,23 @@
+name: Build unsigned IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (no signing)
+        working-directory: ZetGram
+        run: |
+          xcodebuild -project ZetGram.xcodeproj -scheme ZetGram \
+            -configuration Release -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/ZetGram.app Payload/
+          zip -qr ZetGram-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZetGram-unsigned-ipa
+          path: ZetGram/ZetGram-unsigned.ipa
